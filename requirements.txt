@@ -1,0 +1,5 @@
+python-can==4.6.1
+cantools==45.3.0
+prometheus-client==0.21.1
+pyserial==3.5
+pytest==8.3.4

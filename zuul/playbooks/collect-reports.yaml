@@ -1,0 +1,7 @@
+- hosts: all
+  tasks:
+    - name: Copy reports to the Zuul log server
+      ansible.posix.synchronize:
+        src: "{{ zuul.project.src_dir }}/reports/"
+        dest: "{{ zuul.executor.log_root }}/reports/"
+        mode: pull

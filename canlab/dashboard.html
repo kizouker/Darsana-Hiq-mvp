@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CAN Lab Dashboard</title>
+<style>
+  :root { --bg:#0f1216; --panel:#181d23; --line:#2a313a; --text:#e8ecf1; --dim:#8b96a3;
+          --ok:#2fbf71; --bad:#ef4b4b; --warn:#f0b429; --accent:#4aa3ff; }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 system-ui,-apple-system,sans-serif }
+  header { padding:14px 20px; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:baseline; flex-wrap:wrap }
+  header h1 { font-size:18px; margin:0 } header span { color:var(--dim) }
+  main { display:grid; grid-template-columns:minmax(260px,360px) 1fr; gap:16px; padding:16px; max-width:1100px; margin:auto }
+  @media (max-width:760px){ main { grid-template-columns:1fr } }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px }
+  .big { font-size:56px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1 }
+  .unit { color:var(--dim); font-size:16px }
+  .row { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums }
+  .bar { height:10px; background:var(--line); border-radius:5px; overflow:hidden; margin-top:6px }
+  .bar i { display:block; height:100%; background:var(--ok); transition:width .2s }
+  .check { display:flex; gap:10px; padding:6px 0; border-bottom:1px solid var(--line) }
+  .check b { width:44px } .pass { color:var(--ok) } .fail { color:var(--bad) }
+  .check small { color:var(--dim); margin-left:auto; text-align:right }
+  button { background:#232a33; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:8px 12px; cursor:pointer; font:inherit }
+  button.on { border-color:var(--bad); color:var(--bad) }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px }
+  svg .door { fill:#2a313a; stroke:#56616e; transition:fill .2s } svg .door.open { fill:var(--warn) }
+  a { color:var(--accent) }
+</style>
+</head>
+<body>
+<header><h1>CAN Lab</h1><span id="status">connecting…</span></header>
+<main>
+  <section class="panel">
+    <svg viewBox="0 0 200 380" width="100%" role="img" aria-label="Car seen from above; doors turn yellow when open">
+      <rect x="40" y="20" width="120" height="340" rx="40" fill="#1f252c" stroke="#56616e" stroke-width="2"/>
+      <rect x="55" y="95" width="90" height="55" rx="10" fill="#10151a"/>
+      <rect x="55" y="250" width="90" height="40" rx="10" fill="#10151a"/>
+      <rect id="DoorFL" class="door" x="28" y="150" width="14" height="60" rx="4"/>
+      <rect id="DoorRL" class="door" x="28" y="215" width="14" height="50" rx="4"/>
+      <rect id="DoorFR" class="door" x="158" y="150" width="14" height="60" rx="4"/>
+      <rect id="DoorRR" class="door" x="158" y="215" width="14" height="50" rx="4"/>
+      <rect id="Trunk" class="door" x="65" y="345" width="70" height="14" rx="4"/>
+      <circle id="hlL" cx="62" cy="30" r="7" fill="#56616e"/><circle id="hlR" cx="138" cy="30" r="7" fill="#56616e"/>
+    </svg>
+  </section>
+  <section style="display:grid;gap:16px">
+    <div class="panel">
+      <div class="big"><span id="speed">–</span> <span class="unit">km/h</span></div>
+      <div class="row"><span>Engine speed</span><span id="rpm">–</span></div>
+      <div class="row"><span>Throttle</span><span id="thr">–</span></div>
+      <div class="row"><span>Alive counter</span><span id="alive">–</span></div>
+      <div class="row" style="border:0"><span>Coolant</span><span id="cool">–</span></div>
+      <div class="bar"><i id="coolbar" style="width:0"></i></div>
+    </div>
+    <div class="panel">
+      <strong>Signal checks (last 5 s)</strong> · <a href="/report" target="_blank">report</a> · <a href="/metrics" target="_blank">metrics</a>
+      <div id="checks"></div>
+    </div>
+    <div class="panel" id="faultpanel">
+      <strong>Inject a fault</strong> <span class="unit">(demo mode)</span>
+      <div class="btns" id="btns"></div>
+    </div>
+  </section>
+</main>
+<script>
+const FAULTS = ["overheat","stale","counter","spike"];
+const $ = id => document.getElementById(id);
+let active = [];
+function buttons(){
+  $("btns").innerHTML = FAULTS.map(f => `<button data-f="${f}" class="${active.includes(f)?'on':''}">${f}</button>`).join("")
+    + `<button data-f="clear">clear all</button>`;
+}
+$("btns").addEventListener("click", async e => {
+  const f = e.target.dataset.f; if (!f) return;
+  const on = f === "clear" ? 1 : (active.includes(f) ? 0 : 1);
+  await fetch(`/api/fault?name=${f}&on=${on}`, {method:"POST"});
+});
+async function tick(){
+  try {
+    const s = await (await fetch("/api/state")).json();
+    const g = s.signals, e = g.EngineData || {}, v = g.VehicleSpeed || {}, b = g.BodyStatus || {}, h = g.EcmHeartbeat || {};
+    $("speed").textContent = v.Speed?.toFixed(0) ?? "–";
+    $("rpm").textContent = e.EngineSpeed ? e.EngineSpeed.toFixed(0) + " rpm" : "–";
+    $("thr").textContent = e.ThrottlePos != null ? e.ThrottlePos.toFixed(0) + " %" : "–";
+    $("alive").textContent = h.AliveCounter ?? "–";
+    const c = e.CoolantTemp;
+    $("cool").textContent = c != null ? c.toFixed(0) + " °C" : "–";
+    $("coolbar").style.width = c != null ? Math.max(0, Math.min(100, (c + 40) / 1.8)) + "%" : 0;
+    $("coolbar").style.background = c > 120 ? "var(--bad)" : c > 100 ? "var(--warn)" : "var(--ok)";
+    for (const d of ["DoorFL","DoorFR","DoorRL","DoorRR","Trunk"]) $(d).classList.toggle("open", b[d] === 1);
+    const lit = b.Headlights > 0 ? "#ffe9a6" : "#56616e"; $("hlL").setAttribute("fill", lit); $("hlR").setAttribute("fill", lit);
+    const hbAge = s.age_s.EcmHeartbeat;
+    $("status").textContent = hbAge == null ? "no traffic" : `heartbeat ${(hbAge*1000).toFixed(0)} ms ago`;
+    if (s.faults === null) $("faultpanel").hidden = true;
+    else if (JSON.stringify(s.faults) !== JSON.stringify(active)) { active = s.faults; buttons(); }
+  } catch { $("status").textContent = "gateway not reachable"; }
+}
+async function checks(){
+  try {
+    const r = await (await fetch("/api/checks")).json();
+    $("checks").innerHTML = r.map(c => `<div class="check"><b class="${c.passed?'pass':'fail'}">${c.passed?'PASS':'FAIL'}</b><span>${c.name}</span><small>${c.detail}</small></div>`).join("");
+  } catch {}
+}
+buttons(); setInterval(tick, 250); setInterval(checks, 1000); tick(); checks();
+</script>
+</body>
+</html>

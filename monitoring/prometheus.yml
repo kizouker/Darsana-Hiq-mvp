@@ -1,0 +1,7 @@
+global:
+  scrape_interval: 2s
+scrape_configs:
+  - job_name: canlab
+    static_configs:
+      - targets: ['host.containers.internal:8080']   # change to a Tailscale IP for another machine
+        labels: {car: demo}

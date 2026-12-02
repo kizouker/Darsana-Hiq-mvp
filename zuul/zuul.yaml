@@ -1,0 +1,14 @@
+# The same gate written as a Zuul job. NOT run anywhere yet: shows the shape.
+# In a real Zuul tenant this file sits at the repo root as .zuul.yaml.
+- job:
+    name: canlab-signal-checks
+    description: Run the CAN signal checks; fail the change if a signal is out of spec.
+    run: zuul/playbooks/signal-checks.yaml
+    post-run: zuul/playbooks/collect-reports.yaml
+    nodeset: ubuntu-jammy
+
+- project:
+    check:            # runs on every proposed change
+      jobs: [canlab-signal-checks]
+    gate:             # runs again just before merge, on top of the queue
+      jobs: [canlab-signal-checks]

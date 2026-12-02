@@ -1,0 +1,8 @@
+- hosts: all
+  tasks:
+    - name: Install dependencies
+      ansible.builtin.command: python3 -m pip install -r requirements.txt
+      args: { chdir: "{{ zuul.project.src_dir }}" }
+    - name: Run signal checks
+      ansible.builtin.command: python3 -m canlab check --seconds 5
+      args: { chdir: "{{ zuul.project.src_dir }}" }
