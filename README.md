@@ -79,7 +79,11 @@ Adding a check means adding one function to `CHECKS`. That makes a good live-cod
 | Zuul flows | `zuul/zuul.yaml` (check + gate pipelines) | 📝 written, not run |
 | Azure | `Containerfile`, `deploy/azure.sh` | 📝 written, not run |
 | CANoe integration | a CANoe test unit would replace the simulator; the checks/report/CI layers stay the same | 💬 talking point |
-| SWDL, Cynosure, Pulzar, Confighub, Cosmos DB, AMI build | not covered | ❓ ask the client what they are like in their setup |
+| SWDL, Cosmos DB, AMI build, client-internal tools | lessons in `docs/lessons/` | 📚 study + questions to ask |
+
+## Lessons
+
+Seven short lessons (Zuul, CAN, CANoe/HIL, SWDL, AMI, observability) in [docs/lessons](docs/lessons/README.md).
 
 ## Five-minute demo script
 
